@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(go mod *)",
+      "Bash(go get *)",
+      "Bash(go build *)",
+      "Bash(docker compose *)",
+      "Bash(bash /Users/elba/Documents/ekarahadi/codes/rbac-service/scripts/gen-keys.sh)",
+      "Bash(sed -i '' '/^## EPIC 3/,/^## EPIC 4/ s/- \\\\[ \\\\]/- [x]/g' /Users/elba/Documents/ekarahadi/codes/rbac-service/rbac-tasks.md)",
+      "Bash(sed -i '' '/^## EPIC 4/,/^## EPIC 5/ s/- \\\\[ \\\\]/- [x]/g' /Users/elba/Documents/ekarahadi/codes/rbac-service/rbac-tasks.md)"
+    ]
+  }
+}

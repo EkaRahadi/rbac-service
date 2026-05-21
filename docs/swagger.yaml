@@ -1,0 +1,818 @@
+basePath: /api/v1
+definitions:
+  github_com_EkaRahadi_rbac-service_internal_models.AssignPermissionRequest:
+    properties:
+      permission_id:
+        type: string
+    required:
+    - permission_id
+    type: object
+  github_com_EkaRahadi_rbac-service_internal_models.AssignRoleRequest:
+    properties:
+      role_id:
+        type: string
+    required:
+    - role_id
+    type: object
+  github_com_EkaRahadi_rbac-service_internal_models.CheckRequest:
+    properties:
+      action:
+        type: string
+      resource:
+        type: string
+    required:
+    - action
+    - resource
+    type: object
+  github_com_EkaRahadi_rbac-service_internal_models.CreatePermissionRequest:
+    properties:
+      action:
+        maxLength: 100
+        minLength: 2
+        type: string
+      description:
+        maxLength: 500
+        type: string
+      resource:
+        maxLength: 100
+        minLength: 2
+        type: string
+    required:
+    - action
+    - resource
+    type: object
+  github_com_EkaRahadi_rbac-service_internal_models.CreateRoleRequest:
+    properties:
+      description:
+        maxLength: 500
+        type: string
+      name:
+        maxLength: 100
+        minLength: 2
+        type: string
+    required:
+    - name
+    type: object
+  github_com_EkaRahadi_rbac-service_internal_models.Permission:
+    properties:
+      action:
+        type: string
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      resource:
+        type: string
+    type: object
+  github_com_EkaRahadi_rbac-service_internal_models.Role:
+    properties:
+      created_at:
+        type: string
+      description:
+        type: string
+      id:
+        type: string
+      name:
+        type: string
+      permissions:
+        items:
+          $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.Permission'
+        type: array
+      updated_at:
+        type: string
+    type: object
+  github_com_EkaRahadi_rbac-service_internal_response.APIError:
+    properties:
+      code:
+        type: string
+      message:
+        type: string
+    type: object
+  github_com_EkaRahadi_rbac-service_internal_response.Response:
+    properties:
+      data: {}
+      error:
+        $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.APIError'
+      success:
+        type: boolean
+    type: object
+  internal_check.CheckResponse:
+    properties:
+      action:
+        type: string
+      allowed:
+        type: boolean
+      resource:
+        type: string
+      user_id:
+        type: string
+    type: object
+  internal_check.HealthResponse:
+    properties:
+      db:
+        type: string
+      status:
+        type: string
+      version:
+        type: string
+    type: object
+  internal_check.MePermissionsResponse:
+    properties:
+      permissions:
+        items:
+          $ref: '#/definitions/internal_check.PermissionRefResponse'
+        type: array
+      roles:
+        items:
+          type: string
+        type: array
+      user_id:
+        type: string
+    type: object
+  internal_check.MeRolesResponse:
+    properties:
+      roles:
+        items:
+          type: string
+        type: array
+      user_id:
+        type: string
+    type: object
+  internal_check.PermissionRefResponse:
+    properties:
+      action:
+        type: string
+      resource:
+        type: string
+    type: object
+host: localhost:8080
+info:
+  contact:
+    name: Eka Rahadi
+    url: https://github.com/EkaRahadi/rbac-service
+  description: Pure authorization microservice. Validates RS256 JWTs issued by an
+    external user_service and resolves permissions per (resource, action) pair. Owns
+    roles and permissions only — no user accounts.
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+  termsOfService: N/A
+  title: RBAC Service API
+  version: 1.0.0
+paths:
+  /check:
+    post:
+      consumes:
+      - application/json
+      description: Evaluates whether the authenticated user has the given resource:action
+        permission. Always returns HTTP 200 — the allowed boolean carries the authorization
+        decision.
+      parameters:
+      - description: resource and action to check
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.CheckRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_check.CheckResponse'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Check permission
+      tags:
+      - check
+  /health:
+    get:
+      description: Returns 200 when the service and database are healthy, 503 when
+        the DB is unreachable.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_check.HealthResponse'
+        "503":
+          description: Service Unavailable
+          schema:
+            $ref: '#/definitions/internal_check.HealthResponse'
+      summary: Health check
+      tags:
+      - health
+  /me/permissions:
+    get:
+      description: Returns all roles and permissions for the authenticated user derived
+        from their assigned roles.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_check.MePermissionsResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get caller's permissions
+      tags:
+      - me
+  /me/roles:
+    get:
+      description: Returns the list of role names assigned to the authenticated user.
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/internal_check.MeRolesResponse'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get caller's roles
+      tags:
+      - me
+  /permissions:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.Permission'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: List permissions
+      tags:
+      - permissions
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: resource, action, and optional description
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.CreatePermissionRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.Permission'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Create a permission
+      tags:
+      - permissions
+  /permissions/{id}:
+    delete:
+      parameters:
+      - description: permission ULID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete a permission
+      tags:
+      - permissions
+    get:
+      parameters:
+      - description: permission ULID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.Permission'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get a permission by ID
+      tags:
+      - permissions
+  /roles:
+    get:
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.Role'
+            type: array
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: List roles
+      tags:
+      - roles
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: role name and optional description
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.CreateRoleRequest'
+      produces:
+      - application/json
+      responses:
+        "201":
+          description: Created
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.Role'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "409":
+          description: Conflict
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Create a role
+      tags:
+      - roles
+  /roles/{id}:
+    delete:
+      parameters:
+      - description: role ULID
+        in: path
+        name: id
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Delete a role
+      tags:
+      - roles
+    get:
+      parameters:
+      - description: role ULID
+        in: path
+        name: id
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.Role'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Get a role by ID
+      tags:
+      - roles
+    patch:
+      consumes:
+      - application/json
+      parameters:
+      - description: role ULID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: new name and/or description
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.CreateRoleRequest'
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.Role'
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Update a role
+      tags:
+      - roles
+  /roles/{id}/permissions:
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: role ULID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: permission to assign
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.AssignPermissionRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Assign a permission to a role
+      tags:
+      - roles
+  /roles/{id}/permissions/{permId}:
+    delete:
+      parameters:
+      - description: role ULID
+        in: path
+        name: id
+        required: true
+        type: string
+      - description: permission ULID
+        in: path
+        name: permId
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Remove a permission from a role
+      tags:
+      - roles
+  /users/{userID}/roles:
+    get:
+      parameters:
+      - description: target user ULID
+        in: path
+        name: userID
+        required: true
+        type: string
+      produces:
+      - application/json
+      responses:
+        "200":
+          description: OK
+          schema:
+            items:
+              $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.Role'
+            type: array
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: List roles assigned to a user
+      tags:
+      - users
+    post:
+      consumes:
+      - application/json
+      parameters:
+      - description: target user ULID
+        in: path
+        name: userID
+        required: true
+        type: string
+      - description: role to assign
+        in: body
+        name: body
+        required: true
+        schema:
+          $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_models.AssignRoleRequest'
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Assign a role to a user
+      tags:
+      - users
+  /users/{userID}/roles/{roleID}:
+    delete:
+      parameters:
+      - description: target user ULID
+        in: path
+        name: userID
+        required: true
+        type: string
+      - description: role ULID
+        in: path
+        name: roleID
+        required: true
+        type: string
+      responses:
+        "204":
+          description: No Content
+        "400":
+          description: Bad Request
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "401":
+          description: Unauthorized
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "403":
+          description: Forbidden
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "404":
+          description: Not Found
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+        "500":
+          description: Internal Server Error
+          schema:
+            $ref: '#/definitions/github_com_EkaRahadi_rbac-service_internal_response.Response'
+      security:
+      - BearerAuth: []
+      summary: Remove a role from a user
+      tags:
+      - users
+securityDefinitions:
+  BearerAuth:
+    description: 'RS256 JWT issued by user_service. Format: Bearer <token>'
+    in: header
+    name: Authorization
+    type: apiKey
+swagger: "2.0"
